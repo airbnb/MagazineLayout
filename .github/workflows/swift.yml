@@ -22,3 +22,10 @@ jobs:
         run: xcodebuild clean build -scheme MagazineLayout -destination "generic/platform=iOS Simulator"
       - name: Run tests
         run: xcodebuild clean test -project MagazineLayout.xcodeproj -scheme MagazineLayout -destination "name=iPhone 17,OS=26.2"
+
+  lint-swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Swift
+        run: swift package --allow-writing-to-package-directory format --lint
