@@ -244,7 +244,7 @@ final class ModelState {
       )
     }
 
-    var itemFrame: CGRect!
+    var itemFrame = CGRect.zero
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       itemFrame = sectionModels[itemLocation.sectionIndex].calculateFrameForItem(
         atIndex: itemLocation.elementIndex
