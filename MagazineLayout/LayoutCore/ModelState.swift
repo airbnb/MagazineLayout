@@ -43,8 +43,8 @@ final class ModelState {
   func idForItemModel(at indexPath: IndexPath) -> UInt64? {
     guard
       indexPath.section < sectionModels.count,
-      indexPath.item < sectionModels[indexPath.section].numberOfItems else
-    {
+      indexPath.item < sectionModels[indexPath.section].numberOfItems
+    else {
       // This occurs when getting layout attributes for initial / final animations
       return nil
     }
@@ -57,6 +57,7 @@ final class ModelState {
       guard let index = sectionModels[sectionIndex].indexForItemModel(withID: id) else {
         continue
       }
+
       return IndexPath(item: index, section: sectionIndex)
     }
 
@@ -86,7 +87,8 @@ final class ModelState {
     switch item.sizeMode.heightMode {
     case .static:
       return true
-    case .dynamicAndStretchToTallestItemInRow, .dynamic(_):
+    case .dynamicAndStretchToTallestItemInRow,
+         .dynamic:
       return item.preferredHeight != nil
     }
   }
@@ -94,8 +96,8 @@ final class ModelState {
   func itemModelHeightMode(at indexPath: IndexPath) -> MagazineLayoutItemHeightMode? {
     guard
       indexPath.section < sectionModels.count,
-      indexPath.item < sectionModels[indexPath.section].numberOfItems else
-    {
+      indexPath.item < sectionModels[indexPath.section].numberOfItems
+    else {
       assertionFailure("Height mode for item at \(indexPath) is out of bounds")
       return nil
     }
@@ -124,8 +126,8 @@ final class ModelState {
   func itemModelPreferredHeight(at indexPath: IndexPath) -> CGFloat? {
     guard
       indexPath.section < sectionModels.count,
-      indexPath.item < sectionModels[indexPath.section].numberOfItems else
-    {
+      indexPath.item < sectionModels[indexPath.section].numberOfItems
+    else {
       assertionFailure("Height mode for item at \(indexPath) is out of bounds")
       return nil
     }
@@ -140,8 +142,9 @@ final class ModelState {
       in: rect,
       withElementLocationsForFlattenedIndices: itemLocationsForFlattenedIndices,
       andFramesProvidedBy: { itemLocation -> CGRect in
-        return frameForItem(at: itemLocation)
-      })
+        frameForItem(at: itemLocation)
+      }
+    )
   }
 
   func headerLocationFramePairs(forHeadersIn rect: CGRect) -> ElementLocationFramePairs {
@@ -153,14 +156,16 @@ final class ModelState {
       andFramesProvidedBy: { headerLocation -> CGRect in
         guard
           let headerFrame = frameForHeader(
-            inSectionAtIndex: headerLocation.sectionIndex) else
-        {
+            inSectionAtIndex: headerLocation.sectionIndex
+          )
+        else {
           assertionFailure("Expected a frame for header in section at \(headerLocation.sectionIndex)")
           return .zero
         }
 
         return headerFrame
-      })
+      }
+    )
   }
 
   func footerLocationFramePairs(forFootersIn rect: CGRect) -> ElementLocationFramePairs {
@@ -172,14 +177,16 @@ final class ModelState {
       andFramesProvidedBy: { footerLocation -> CGRect in
         guard
           let footerFrame = frameForFooter(
-            inSectionAtIndex: footerLocation.sectionIndex) else
-        {
+            inSectionAtIndex: footerLocation.sectionIndex
+          )
+        else {
           assertionFailure("Expected a frame for footer in section at \(footerLocation.sectionIndex)")
           return .zero
         }
 
         return footerFrame
-      })
+      }
+    )
   }
 
   func backgroundLocationFramePairs(forBackgroundsIn rect: CGRect) -> ElementLocationFramePairs {
@@ -191,21 +198,23 @@ final class ModelState {
       andFramesProvidedBy: { backgroundLocation -> CGRect in
         guard
           let backgroundFrame = frameForBackground(
-            inSectionAtIndex: backgroundLocation.sectionIndex) else
-        {
+            inSectionAtIndex: backgroundLocation.sectionIndex
+          )
+        else {
           assertionFailure("Expected a frame for background in section at \(backgroundLocation.sectionIndex)")
           return .zero
         }
 
         return backgroundFrame
-      })
+      }
+    )
   }
 
   func sectionMaxY(forSectionAtIndex targetSectionIndex: Int) -> CGFloat {
     flushSectionMaxYsCacheInvalidationIfNeeded()
 
     var sectionMaxY: CGFloat {
-      guard targetSectionIndex >= 0 && targetSectionIndex < numberOfSections else {
+      guard targetSectionIndex >= 0, targetSectionIndex < numberOfSections else {
         assertionFailure("`targetSectionIndex` is not within the bounds of the section models array")
         return 0
       }
@@ -231,13 +240,15 @@ final class ModelState {
       sectionMinY = 0
     } else {
       sectionMinY = sectionMaxY(
-        forSectionAtIndex: itemLocation.sectionIndex - 1)
+        forSectionAtIndex: itemLocation.sectionIndex - 1
+      )
     }
 
     var itemFrame: CGRect!
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       itemFrame = sectionModels[itemLocation.sectionIndex].calculateFrameForItem(
-        atIndex: itemLocation.elementIndex)
+        atIndex: itemLocation.elementIndex
+      )
     }
 
     itemFrame.origin.y += sectionMinY
@@ -260,8 +271,10 @@ final class ModelState {
           x: currentVisibleBounds.minX,
           y: currentVisibleBounds.minY - sectionMinY,
           width: currentVisibleBounds.width,
-          height: currentVisibleBounds.height))
-      }
+          height: currentVisibleBounds.height
+        )
+      )
+    }
 
     headerFrame?.origin.y += sectionMinY
     return headerFrame
@@ -278,13 +291,15 @@ final class ModelState {
     let currentVisibleBounds = currentVisibleBoundsProvider()
     var footerFrame: CGRect?
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
-        footerFrame = sectionModels[sectionIndex].calculateFrameForFooter(
-          inSectionVisibleBounds: CGRect(
-            x: currentVisibleBounds.minX,
-            y: currentVisibleBounds.minY - sectionMinY,
-            width: currentVisibleBounds.width,
-            height: currentVisibleBounds.height))
-      }
+      footerFrame = sectionModels[sectionIndex].calculateFrameForFooter(
+        inSectionVisibleBounds: CGRect(
+          x: currentVisibleBounds.minX,
+          y: currentVisibleBounds.minY - sectionMinY,
+          width: currentVisibleBounds.width,
+          height: currentVisibleBounds.height
+        )
+      )
+    }
 
     footerFrame?.origin.y += sectionMinY
     return footerFrame
@@ -324,27 +339,28 @@ final class ModelState {
 
   func updateItemHeight(
     toPreferredHeight preferredHeight: CGFloat,
-    forItemAt indexPath: IndexPath)
-  {
+    forItemAt indexPath: IndexPath
+  ) {
     guard
       indexPath.section < sectionModels.count,
-      indexPath.item < sectionModels[indexPath.section].numberOfItems else
-    {
+      indexPath.item < sectionModels[indexPath.section].numberOfItems
+    else {
       assertionFailure("Updating the preferred height for an item model at \(indexPath) is out of bounds")
       return
     }
 
     sectionModels[indexPath.section].updateItemHeight(
       toPreferredHeight: preferredHeight,
-      atIndex: indexPath.item)
+      atIndex: indexPath.item
+    )
 
     invalidateSectionMaxYsCacheForSectionIndices(startingAt: indexPath.section)
   }
 
   func updateHeaderHeight(
     toPreferredHeight preferredHeight: CGFloat,
-    forSectionAtIndex sectionIndex: Int)
-  {
+    forSectionAtIndex sectionIndex: Int
+  ) {
     guard sectionIndex < sectionModels.count else {
       assertionFailure("Updating the preferred height for a header model at section index \(sectionIndex) is out of bounds")
       return
@@ -357,8 +373,8 @@ final class ModelState {
 
   func updateFooterHeight(
     toPreferredHeight preferredHeight: CGFloat,
-    forSectionAtIndex sectionIndex: Int)
-  {
+    forSectionAtIndex sectionIndex: Int
+  ) {
     guard sectionIndex < sectionModels.count else {
       assertionFailure("Updating the preferred height for a footer model at section index \(sectionIndex) is out of bounds")
       return
@@ -372,8 +388,8 @@ final class ModelState {
   func updateMetrics(
     to sectionMetrics: MagazineLayoutSectionMetrics,
     forSectionAtIndex sectionIndex: Int,
-    sectionModel: inout SectionModel)
-  {
+    sectionModel: inout SectionModel
+  ) {
     let didUpdate = sectionModel.updateMetrics(to: sectionMetrics)
     if didUpdate {
       invalidateSectionMaxYsCacheForSectionIndices(startingAt: sectionIndex)
@@ -383,8 +399,8 @@ final class ModelState {
   func updateItemSizeModes(
     forSectionAtIndex sectionIndex: Int,
     sectionModel: inout SectionModel,
-    sizeModeProvider: (_ itemIndex: Int) -> MagazineLayoutItemSizeMode)
-  {
+    sizeModeProvider: (_ itemIndex: Int) -> MagazineLayoutItemSizeMode
+  ) {
     sectionModel.updateItemSizeModes(sizeModeProvider)
 
     // TODO: Only invalidate if something changes
@@ -394,8 +410,8 @@ final class ModelState {
   func setHeader(
     _ headerModel: HeaderModel,
     forSectionAtIndex sectionIndex: Int,
-    sectionModel: inout SectionModel)
-  {
+    sectionModel: inout SectionModel
+  ) {
     sectionModel.setHeader(headerModel)
 
     // TODO: Only invalidate if something changes
@@ -414,8 +430,8 @@ final class ModelState {
   func setFooter(
     _ footerModel: FooterModel,
     forSectionAtIndex sectionIndex: Int,
-    sectionModel: inout SectionModel)
-  {
+    sectionModel: inout SectionModel
+  ) {
     sectionModel.setFooter(footerModel)
 
     // TODO: Only invalidate if something changes
@@ -433,16 +449,16 @@ final class ModelState {
 
   func setBackground(
     _ backgroundModel: BackgroundModel,
-    forSectionAtIndex sectionIndex: Int,
-    sectionModel: inout SectionModel)
-  {
+    forSectionAtIndex _: Int,
+    sectionModel: inout SectionModel
+  ) {
     sectionModel.setBackground(backgroundModel)
 
     // TODO: Only invalidate if something changes
     setNeedsPrepareElementLocationsForFlattenedIndices()
   }
 
-  func removeBackground(forSectionAtIndex sectionIndex: Int, sectionModel: inout SectionModel) {
+  func removeBackground(forSectionAtIndex _: Int, sectionModel: inout SectionModel) {
     if sectionModel.removeBackground() {
       setNeedsPrepareElementLocationsForFlattenedIndices()
     }
@@ -459,8 +475,8 @@ final class ModelState {
 
   func applyUpdates(
     _ updates: [CollectionViewUpdate<SectionModel, ItemModel>],
-    modelStateBeforeBatchUpdates: ModelState)
-  {
+    modelStateBeforeBatchUpdates: ModelState
+  ) {
     let sectionModelsBeforeBatchUpdates = modelStateBeforeBatchUpdates.sectionModels
     invalidateEntireSectionMaxYsCache()
 
@@ -475,37 +491,39 @@ final class ModelState {
 
     for update in updates {
       switch update {
-      case let .sectionReload(sectionIndex, newSection):
+      case .sectionReload(let sectionIndex, let newSection):
         sectionModelReloadIndexPairs.append((newSection, sectionIndex))
 
-      case let .itemReload(itemIndexPath, newItem):
+      case .itemReload(let itemIndexPath, let newItem):
         itemModelReloadIndexPathPairs.append((newItem, itemIndexPath))
 
-      case let .sectionDelete(sectionIndex):
+      case .sectionDelete(let sectionIndex):
         sectionIndicesToDelete.append(sectionIndex)
         self.sectionIndicesToDelete.insert(sectionIndex)
 
-      case let .itemDelete(itemIndexPath):
+      case .itemDelete(let itemIndexPath):
         itemIndexPathsToDelete.append(itemIndexPath)
         self.itemIndexPathsToDelete.insert(itemIndexPath)
 
-      case let .sectionMove(initialSectionIndex, finalSectionIndex):
+      case .sectionMove(let initialSectionIndex, let finalSectionIndex):
         sectionIndicesToDelete.append(initialSectionIndex)
         let sectionModelToMove = sectionModelsBeforeBatchUpdates[initialSectionIndex]
         sectionModelInsertIndexPairs.append((sectionModelToMove, finalSectionIndex))
 
-      case let .itemMove(initialItemIndexPath, finalItemIndexPath):
+      case .itemMove(let initialItemIndexPath, let finalItemIndexPath):
         itemIndexPathsToDelete.append(initialItemIndexPath)
         let sectionContainingItemModelToMove = sectionModelsBeforeBatchUpdates[initialItemIndexPath.section]
         let itemModelToMove = sectionContainingItemModelToMove.itemModel(
-          atIndex: initialItemIndexPath.item)
+          atIndex: initialItemIndexPath.item
+        )
+
         itemModelInsertIndexPathPairs.append((itemModelToMove, finalItemIndexPath))
 
-      case let .sectionInsert(sectionIndex, newSection):
+      case .sectionInsert(let sectionIndex, let newSection):
         sectionModelInsertIndexPairs.append((newSection, sectionIndex))
         sectionIndicesToInsert.insert(sectionIndex)
 
-      case let .itemInsert(itemIndexPath, newItem):
+      case .itemInsert(let itemIndexPath, let newItem):
         itemModelInsertIndexPathPairs.append((newItem, itemIndexPath))
         itemIndexPathsToInsert.insert(itemIndexPath)
       }
@@ -533,13 +551,20 @@ final class ModelState {
   }
 
   func forEachSectionModel(
-    _ mutator: (_ sectionIndex: Int, _ sectionModel: inout SectionModel) -> Void)
-  {
+    _ mutator: (_ sectionIndex: Int, _ sectionModel: inout SectionModel) -> Void
+  ) {
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       for sectionIndex in 0..<sectionModels.count {
         mutator(sectionIndex, &sectionModels[sectionIndex])
       }
     }
+  }
+
+  func invalidateSectionMaxYsCacheForSectionIndices(startingAt sectionIndex: Int) {
+    firstInvalidatedSectionMaxYIndex = min(
+      firstInvalidatedSectionMaxYIndex ?? sectionIndex,
+      sectionIndex
+    )
   }
 
   // MARK: Private
@@ -602,17 +627,17 @@ final class ModelState {
   private func elementLocationFramePairsForElements(
     in rect: CGRect,
     withElementLocationsForFlattenedIndices elementLocationsForFlattenedIndices: [ElementLocation],
-    andFramesProvidedBy frameProvider: ((ElementLocation) -> CGRect))
-    -> ElementLocationFramePairs
-  {
+    andFramesProvidedBy frameProvider: (ElementLocation) -> CGRect
+  ) -> ElementLocationFramePairs {
     var elementLocationFramePairs = ElementLocationFramePairs()
 
     guard
       let indexOfFirstFoundElement = indexOfFirstFoundElement(
         in: rect,
         withElementLocationsForFlattenedIndices: elementLocationsForFlattenedIndices,
-        andFramesProvidedBy: frameProvider) else
-    {
+        andFramesProvidedBy: frameProvider
+      )
+    else {
       return elementLocationFramePairs
     }
 
@@ -639,7 +664,8 @@ final class ModelState {
       }
 
       elementLocationFramePairs.append(
-        ElementLocationFramePair(elementLocation: elementLocation, frame: frame))
+        ElementLocationFramePair(elementLocation: elementLocation, frame: frame)
+      )
     }
 
     // Look forward to find visible elements
@@ -649,7 +675,8 @@ final class ModelState {
       guard frame.minY < rect.maxY else { break }
 
       elementLocationFramePairs.append(
-        ElementLocationFramePair(elementLocation: elementLocation, frame: frame))
+        ElementLocationFramePair(elementLocation: elementLocation, frame: frame)
+      )
     }
 
     return elementLocationFramePairs
@@ -658,9 +685,8 @@ final class ModelState {
   private func indexOfFirstFoundElement(
     in rect: CGRect,
     withElementLocationsForFlattenedIndices elementLocationsForFlattenedIndices: [ElementLocation],
-    andFramesProvidedBy frameProvider: ((ElementLocation) -> CGRect))
-    -> Int?
-  {
+    andFramesProvidedBy frameProvider: (ElementLocation) -> CGRect
+  ) -> Int? {
     var lowerBound = 0
     var upperBound = elementLocationsForFlattenedIndices.count - 1
 
@@ -695,27 +721,21 @@ final class ModelState {
   }
 
   private func cachedMaxYForSection(atIndex sectionIndex: Int) -> CGFloat? {
-    guard sectionIndex >= 0 && sectionIndex < sectionMaxYsCache.count else { return nil }
+    guard sectionIndex >= 0, sectionIndex < sectionMaxYsCache.count else { return nil }
 
     return sectionMaxYsCache[sectionIndex]
   }
 
   private func cacheMaxY(_ sectionMaxY: CGFloat, forSectionAtIndex sectionIndex: Int) {
-    guard sectionIndex >= 0 && sectionIndex < sectionMaxYsCache.count else { return }
+    guard sectionIndex >= 0, sectionIndex < sectionMaxYsCache.count else { return }
 
     sectionMaxYsCache[sectionIndex] = sectionMaxY
   }
 
   private func invalidateEntireSectionMaxYsCache() {
-    guard sectionMaxYsCache.count > 0 else { return }
+    guard !sectionMaxYsCache.isEmpty else { return }
 
     invalidateSectionMaxYsCacheForSectionIndices(startingAt: 0)
-  }
-
-  func invalidateSectionMaxYsCacheForSectionIndices(startingAt sectionIndex: Int) {
-    firstInvalidatedSectionMaxYIndex = min(
-      firstInvalidatedSectionMaxYIndex ?? sectionIndex,
-      sectionIndex)
   }
 
   private func flushSectionMaxYsCacheInvalidationIfNeeded() {
@@ -727,7 +747,10 @@ final class ModelState {
   /// Clears cached section max-Y values from `sectionIndex` through the end of the cache.
   private func clearSectionMaxYsCache(startingAt sectionIndex: Int) {
     guard sectionIndex >= 0, sectionIndex < sectionMaxYsCache.count else {
-      assertionFailure("Cannot invalidate `sectionMaxYsCache` starting at an invalid (negative or out-of-bounds) `sectionIndex` (\(sectionIndex)).")
+      assertionFailure(
+        "Cannot invalidate `sectionMaxYsCache` starting at an invalid (negative or out-of-bounds) `sectionIndex` (\(sectionIndex))."
+      )
+
       return
     }
 
@@ -739,8 +762,8 @@ final class ModelState {
   }
 
   private func reloadSectionModels(
-    sectionModelReloadIndexPairs: [(sectionModel: SectionModel, reloadIndex: Int)])
-  {
+    sectionModelReloadIndexPairs: [(sectionModel: SectionModel, reloadIndex: Int)]
+  ) {
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       for (sectionModel, reloadIndex) in sectionModelReloadIndexPairs {
         sectionModels[reloadIndex] = sectionModel
@@ -749,13 +772,14 @@ final class ModelState {
   }
 
   private func reloadItemModels(
-    itemModelReloadIndexPathPairs: [(itemModel: ItemModel, reloadIndexPath: IndexPath)])
-  {
+    itemModelReloadIndexPathPairs: [(itemModel: ItemModel, reloadIndexPath: IndexPath)]
+  ) {
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       for (itemModel, reloadIndexPath) in itemModelReloadIndexPathPairs {
         sectionModels[reloadIndexPath.section].updateItemModel(
           atIndex: reloadIndexPath.item,
-          to: itemModel)
+          to: itemModel
+        )
       }
     }
   }
@@ -772,14 +796,15 @@ final class ModelState {
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       for indexPathOfItemModelToDelete in (indexPathsOfItemModelsToDelete.sorted { $0 > $1 }) {
         sectionModels[indexPathOfItemModelToDelete.section].deleteItemModel(
-          atIndex: indexPathOfItemModelToDelete.item)
+          atIndex: indexPathOfItemModelToDelete.item
+        )
       }
     }
   }
 
   private func insertSectionModels(
-    sectionModelInsertIndexPairs: [(sectionModel: SectionModel, insertIndex: Int)])
-  {
+    sectionModelInsertIndexPairs: [(sectionModel: SectionModel, insertIndex: Int)]
+  ) {
     // Always insert in ascending order
     for (sectionModel, insertIndex) in (sectionModelInsertIndexPairs.sorted { $0.insertIndex < $1.insertIndex }) {
       sectionModels.insert(sectionModel, at: insertIndex)
@@ -787,8 +812,8 @@ final class ModelState {
   }
 
   private func insertItemModels(
-    itemModelInsertIndexPathPairs: [(itemModel: ItemModel, insertIndexPath: IndexPath)])
-  {
+    itemModelInsertIndexPathPairs: [(itemModel: ItemModel, insertIndexPath: IndexPath)]
+  ) {
     // Always insert in ascending order
     sectionModels.withUnsafeMutableBufferPointer { sectionModels in
       for (itemModel, insertIndexPath) in (itemModelInsertIndexPathPairs.sorted { $0.insertIndexPath < $1.insertIndexPath }) {

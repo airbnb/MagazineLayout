@@ -19,6 +19,8 @@ import os
 
 let signpostLog = OSLog(subsystem: "com.airbnb.MagazineLayout", category: "MagazineLayout")
 
+// MARK: - SignpostName
+
 enum SignpostName {
   static let collectionViewContentSize: StaticString = "MagazineLayout.collectionViewContentSize"
   static let prepare: StaticString = "MagazineLayout.prepare"

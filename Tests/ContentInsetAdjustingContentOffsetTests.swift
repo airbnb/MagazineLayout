@@ -16,13 +16,17 @@
 import XCTest
 @testable import MagazineLayout
 
+// MARK: - ContentInsetAdjustingContentOffsetTests
+
 final class ContentInsetAdjustingContentOffsetTests: XCTestCase {
 
   func testContentOffsetIsNotAdjustedForTopInsetChangeWithToTopBottomLayout() {
     let layout = MagazineLayout()
     let collectionView = StubCollectionView(
       frame: .zero,
-      collectionViewLayout: layout)
+      collectionViewLayout: layout
+    )
+
     let context = MagazineLayoutInvalidationContext()
     layout.invalidateLayout(with: context)
     XCTAssertEqual(context.contentOffsetAdjustment, .zero)
@@ -35,9 +39,12 @@ final class ContentInsetAdjustingContentOffsetTests: XCTestCase {
   func testContentOffsetIsAdjustedForTopInsetChangeWithBottomToTopLayout() {
     let layout = MagazineLayout()
     layout.verticalLayoutDirection = .bottomToTop
+
     let collectionView = StubCollectionView(
       frame: .zero,
-      collectionViewLayout: layout)
+      collectionViewLayout: layout
+    )
+
     let context = MagazineLayoutInvalidationContext()
     layout.invalidateLayout(with: context)
     XCTAssertEqual(context.contentOffsetAdjustment, .zero)
@@ -50,9 +57,12 @@ final class ContentInsetAdjustingContentOffsetTests: XCTestCase {
   func testContentOffsetIsAdjustedForBottomInsetChangeWithBottomToTopLayout() {
     let layout = MagazineLayout()
     layout.verticalLayoutDirection = .bottomToTop
+
     let collectionView = StubCollectionView(
       frame: .zero,
-      collectionViewLayout: layout)
+      collectionViewLayout: layout
+    )
+
     let context = MagazineLayoutInvalidationContext()
     layout.invalidateLayout(with: context)
     XCTAssertEqual(context.contentOffsetAdjustment, .zero)
@@ -65,9 +75,12 @@ final class ContentInsetAdjustingContentOffsetTests: XCTestCase {
   func testContentOffsetIsAdjustedForTopAndBottomInsetChangesWithBottomToTopLayout() {
     let layout = MagazineLayout()
     layout.verticalLayoutDirection = .bottomToTop
+
     let collectionView = StubCollectionView(
       frame: .zero,
-      collectionViewLayout: layout)
+      collectionViewLayout: layout
+    )
+
     let context = MagazineLayoutInvalidationContext()
     layout.invalidateLayout(with: context)
     XCTAssertEqual(context.contentOffsetAdjustment, .zero)
@@ -76,12 +89,17 @@ final class ContentInsetAdjustingContentOffsetTests: XCTestCase {
     layout.invalidateLayout(with: context)
     XCTAssertEqual(context.contentOffsetAdjustment, .init(x: 0, y: 200))
   }
+
 }
 
-private class StubCollectionView: UICollectionView {
+// MARK: - StubCollectionView
 
-  var stubAdjustedContentInset: UIEdgeInsets = .zero
+private final class StubCollectionView: UICollectionView {
+
+  var stubAdjustedContentInset = UIEdgeInsets.zero
+
   override var adjustedContentInset: UIEdgeInsets {
     stubAdjustedContentInset
   }
+
 }

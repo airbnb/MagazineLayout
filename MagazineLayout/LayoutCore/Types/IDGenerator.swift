@@ -26,4 +26,5 @@ final class IDGenerator {
   // MARK: Private
 
   private var id: UInt64 = 0
+
 }

@@ -31,4 +31,5 @@ public enum MagazineLayoutVerticalLayoutDirection {
   ///
   ///  You might consider using this layout direction when building a message thread UI.
   case bottomToTop
+
 }
