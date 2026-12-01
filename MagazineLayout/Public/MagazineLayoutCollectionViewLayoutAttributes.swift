@@ -23,12 +23,11 @@ import UIKit
 /// `preferredLayoutAttributesFitting(_:)`.
 public final class MagazineLayoutCollectionViewLayoutAttributes: UICollectionViewLayoutAttributes {
 
+  // MARK: Public
+
   /// `MagazineLayout` supports self-sizing and static-sizing in the vertical direction. The value
   /// of this property will change the layout priority used for sizing.
   public var shouldVerticallySelfSize = true
-
-  /// Whether the layout that created these attributes was created with `_useEstimatesSizes` set to `true`.
-  var layoutEstimatesSizes = false
 
   override public func copy(with zone: NSZone? = nil) -> Any {
     let copy = super.copy(with: zone) as! MagazineLayoutCollectionViewLayoutAttributes
@@ -38,8 +37,13 @@ public final class MagazineLayoutCollectionViewLayoutAttributes: UICollectionVie
   }
 
   override public func isEqual(_ object: Any?) -> Bool {
-    return super.isEqual(object) &&
+    super.isEqual(object) &&
       shouldVerticallySelfSize == (object as? MagazineLayoutCollectionViewLayoutAttributes)?.shouldVerticallySelfSize
   }
+
+  // MARK: Internal
+
+  /// Whether the layout that created these attributes was created with `_useEstimatesSizes` set to `true`.
+  var layoutEstimatesSizes = false
 
 }

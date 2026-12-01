@@ -20,8 +20,6 @@ import UIKit
 /// Represents the state of the layout, including metrics and the current `ModelState`.
 struct LayoutState {
 
-  // MARK: Internal
-
   let modelState: ModelState
 
   var bounds: CGRect
@@ -66,6 +64,7 @@ struct LayoutState {
     for itemLocationFramePair in modelState.itemLocationFramePairs(forItemsIn: bounds) {
       visibleItemLocationFramePairs.append(itemLocationFramePair)
     }
+
     visibleItemLocationFramePairs.sort { $0.elementLocation < $1.elementLocation }
 
     let firstVisibleItemLocationFramePair = visibleItemLocationFramePairs.first {
@@ -84,9 +83,11 @@ struct LayoutState {
       let firstVisibleItemLocationFramePair,
       let lastVisibleItemLocationFramePair,
       let firstVisibleItemID = modelState.idForItemModel(
-        at: firstVisibleItemLocationFramePair.elementLocation.indexPath),
+        at: firstVisibleItemLocationFramePair.elementLocation.indexPath
+      ),
       let lastVisibleItemID = modelState.idForItemModel(
-        at: lastVisibleItemLocationFramePair.elementLocation.indexPath)
+        at: lastVisibleItemLocationFramePair.elementLocation.indexPath
+      )
     else {
       switch verticalLayoutDirection {
       case .topToBottom: return .top(overScrollDistance: 0)
@@ -119,23 +120,29 @@ struct LayoutState {
       switch position {
       case .atTop:
         return .top(overScrollDistance: top - bounds.minY)
-      case .inMiddle, .atBottom:
+      case .inMiddle,
+           .atBottom:
         let top = bounds.minY + contentInset.top
         let distanceFromTop = firstVisibleItemLocationFramePair.frame.minY - top
         return .topItem(
           id: firstVisibleItemID,
           elementLocation: firstVisibleItemLocationFramePair.elementLocation,
-          distanceFromTop: distanceFromTop.alignedToPixel(forScreenWithScale: scale))
+          distanceFromTop: distanceFromTop.alignedToPixel(forScreenWithScale: scale)
+        )
       }
+
     case .bottomToTop:
       switch position {
-      case .atTop, .inMiddle:
+      case .atTop,
+           .inMiddle:
         let bottom = bounds.maxY - contentInset.bottom
         let distanceFromBottom = lastVisibleItemLocationFramePair.frame.maxY - bottom
         return .bottomItem(
           id: lastVisibleItemID,
           elementLocation: lastVisibleItemLocationFramePair.elementLocation,
-          distanceFromBottom: distanceFromBottom.alignedToPixel(forScreenWithScale: scale))
+          distanceFromBottom: distanceFromBottom.alignedToPixel(forScreenWithScale: scale)
+        )
+
       case .atBottom:
         return .bottom(overScrollDistance: bounds.minY - bottom)
       }
@@ -144,9 +151,8 @@ struct LayoutState {
 
   func yOffset(
     for targetContentOffsetAnchor: TargetContentOffsetAnchor,
-    isPerformingBatchUpdates: Bool)
-    -> CGFloat
-  {
+    isPerformingBatchUpdates: Bool
+  ) -> CGFloat {
     switch targetContentOffsetAnchor {
     case .top(let overScrollDistance):
       return minContentOffset.y - overScrollDistance
@@ -161,6 +167,7 @@ struct LayoutState {
         } else {
           _elementLocation
         }
+
       guard let elementLocation else { return bounds.minY }
       let itemFrame = modelState.frameForItem(at: elementLocation)
       let proposedYOffset = itemFrame.minY - contentInset.top - distanceFromTop
@@ -174,6 +181,7 @@ struct LayoutState {
         } else {
           _elementLocation
         }
+
       guard let elementLocation else { return bounds.minY }
       let itemFrame = modelState.frameForItem(at: elementLocation)
       let proposedYOffset = itemFrame.maxY - bounds.height + contentInset.bottom - distanceFromBottom
@@ -181,6 +189,7 @@ struct LayoutState {
       return min(max(proposedYOffset, minContentOffset.y), maxContentOffset.y)
     }
   }
+
 }
 
 // MARK: - Position

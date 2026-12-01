@@ -41,11 +41,11 @@ import UIKit
 open class MagazineLayoutCollectionViewCell: UICollectionViewCell {
 
   override open func preferredLayoutAttributesFitting(
-    _ layoutAttributes: UICollectionViewLayoutAttributes)
-    -> UICollectionViewLayoutAttributes
-  {
+    _ layoutAttributes: UICollectionViewLayoutAttributes
+  ) -> UICollectionViewLayoutAttributes {
     let signpostID = OSSignpostID(log: signpostLog)
     os_signpost(.begin, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
+
     defer {
       os_signpost(.end, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
     }
@@ -76,7 +76,7 @@ open class MagazineLayoutCollectionViewCell: UICollectionViewCell {
     }
 
     if
-      !attributes.shouldVerticallySelfSize &&
+      !attributes.shouldVerticallySelfSize,
       contentView.bounds.height != layoutAttributes.size.height
     {
       contentView.bounds.size.height = layoutAttributes.size.height
@@ -88,7 +88,8 @@ open class MagazineLayoutCollectionViewCell: UICollectionViewCell {
       size = super.systemLayoutSizeFitting(
         layoutAttributes.size,
         withHorizontalFittingPriority: .required,
-        verticalFittingPriority: .fittingSizeLevel)
+        verticalFittingPriority: .fittingSizeLevel
+      )
     } else {
       // No self-sizing is required; respect whatever size the layout determined.
       size = layoutAttributes.size

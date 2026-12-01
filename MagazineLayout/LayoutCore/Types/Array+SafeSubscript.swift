@@ -24,4 +24,5 @@ extension Array {
   mutating func grow(toInclude index: Int, fillingWith filler: @autoclosure () -> Element) {
     while index >= count { append(filler()) }
   }
+
 }
