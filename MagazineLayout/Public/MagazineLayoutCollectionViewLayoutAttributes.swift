@@ -27,9 +27,13 @@ public final class MagazineLayoutCollectionViewLayoutAttributes: UICollectionVie
   /// of this property will change the layout priority used for sizing.
   public var shouldVerticallySelfSize = true
 
+  /// Whether the layout that created these attributes was created with `_useEstimatesSizes` set to `true`.
+  var layoutEstimatesSizes = false
+
   override public func copy(with zone: NSZone? = nil) -> Any {
     let copy = super.copy(with: zone) as! MagazineLayoutCollectionViewLayoutAttributes
     copy.shouldVerticallySelfSize = shouldVerticallySelfSize
+    copy.layoutEstimatesSizes = layoutEstimatesSizes
     return copy
   }
 

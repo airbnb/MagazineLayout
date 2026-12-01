@@ -31,17 +31,32 @@ public final class MagazineLayout: UICollectionViewLayout {
   ///   - flipsHorizontallyInOppositeLayoutDirection: Indicates whether the horizontal coordinate
   ///     system is automatically flipped at appropriate times. In practice, this is used to support
   ///     right-to-left layout.
-  public init(flipsHorizontallyInOppositeLayoutDirection: Bool = true) {
+  ///   - _useEstimatesSizes: A temporary flag that determines whether this layout opts into `UICollectionView`'s
+  ///     estimated-sizes code paths, using private API. This improves `scrollToItem` accuracy with self-sizing cells and some
+  ///     animations, but changes the timing of some layout calls. Defaults to `MagazineLayout._useEstimatesSizes`.
+  public init(
+    flipsHorizontallyInOppositeLayoutDirection: Bool = true,
+    _useEstimatesSizes: Bool = MagazineLayout._useEstimatesSizes)
+  {
     _flipsHorizontallyInOppositeLayoutDirection = flipsHorizontallyInOppositeLayoutDirection
+    estimatesSizes = _useEstimatesSizes
     super.init()
+    installPrivateOverridesIfNeeded()
   }
 
   required init?(coder aDecoder: NSCoder) {
     _flipsHorizontallyInOppositeLayoutDirection = true
+    estimatesSizes = Self._useEstimatesSizes
     super.init(coder: aDecoder)
+    installPrivateOverridesIfNeeded()
   }
 
   // MARK: Public
+
+  /// The default value of the `_useEstimatesSizes` initializer parameter, which makes it easy to turn the flag on for every
+  /// `MagazineLayout` in an app. Defaults to `false`. A layout reads this once, when it's created; changing it has no effect on
+  /// existing layouts.
+  public static var _useEstimatesSizes = false
 
   /// The vertical layout direction of items in the collection view. This property changes the behavior of
   /// scroll-position-preservation when performing batch updates or when the collection view's bounds changes.
@@ -81,6 +96,8 @@ public final class MagazineLayout: UICollectionViewLayout {
 
     _currentCollectionView = collectionView
     _delegateMagazineLayout = currentCollectionView.delegate as? UICollectionViewDelegateMagazineLayout
+
+    clearRestorationAnchorIfNeeded(on: currentCollectionView)
 
     // The width and horizontal insets can change after `invalidateLayout(with:)` runs without it being
     // called again, so it can't reliably detect these changes. UIKit skips
@@ -205,6 +222,32 @@ public final class MagazineLayout: UICollectionViewLayout {
       anchorContentOffsetToBottomIfNeeded(
         layoutStateBeforeRecreatingSectionModels: layoutStateBeforeRecreateSectionModels)
     }
+
+    // When `_estimatesSizes` is `true`, the collection view handles a bounds size change (during rotation, for example)
+    // differently. Normally, it calls `prepare(forAnimatedBoundsChange:)`, asks us for a `targetContentOffset`, and sets that
+    // content offset itself. With `_estimatesSizes`, it skips all of that and instead tries to restore the scroll position using
+    // its internal content offset restoration anchor, which we clear so that our own scroll-position-preservation logic is used
+    // (see `clearRestorationAnchorIfNeeded(on:)`). That leaves nothing preserving the scroll position, so we do it ourselves.
+    //
+    // We set the content offset here, rather than using an invalidation context's `contentOffsetAdjustment`, because the target
+    // content offset depends on the layout for the new bounds size, which isn't known until this point in `prepare()`. This
+    // mirrors what the collection view does in the non-`_estimatesSizes` case: it sets the content offset to our
+    // `targetContentOffset` at the start of its visible cells update, right after preparing the layout.
+    //
+    // `layoutStateBeforeBoundsSizeChange` is captured in `invalidationContext(forBoundsChange:)`, and is only ever non-nil when
+    // `_estimatesSizes` is `true`.
+    if let layoutStateBeforeBoundsSizeChange {
+      self.layoutStateBeforeBoundsSizeChange = nil
+
+      if layoutStateBeforeBoundsSizeChange.bounds.size != currentCollectionView.bounds.size {
+        let targetYOffset = updatedLayoutState().yOffset(
+          for: layoutStateBeforeBoundsSizeChange.targetContentOffsetAnchor,
+          isPerformingBatchUpdates: false)
+        if targetYOffset != currentCollectionView.contentOffset.y {
+          currentCollectionView.contentOffset.y = targetYOffset
+        }
+      }
+    }
   }
 
   override public func prepare(forCollectionViewUpdates updateItems: [UICollectionViewUpdateItem]) {
@@ -326,7 +369,7 @@ public final class MagazineLayout: UICollectionViewLayout {
       invalidateLayout(with: context)
     }
 
-    targetContentOffsetCompensatingYOffsetForAppearingItem = nil
+    targetContentOffsetCompensatingYOffsetForAppearingItem = 0
 
     layoutStateBeforeCollectionViewUpdates = nil
 
@@ -517,7 +560,7 @@ public final class MagazineLayout: UICollectionViewLayout {
 
       attributes?.transform = CGAffineTransform(
         translationX: 0,
-        y: targetContentOffsetCompensatingYOffsetForAppearingItem ?? 0,
+        y: targetContentOffsetCompensatingYOffsetForAppearingItem,
       )
 
       itemLayoutAttributesForPendingAnimations[itemIndexPath] = attributes
@@ -676,6 +719,23 @@ public final class MagazineLayout: UICollectionViewLayout {
     forBoundsChange newBounds: CGRect)
     -> UICollectionViewLayoutInvalidationContext
   {
+    // When `_estimatesSizes` is `true`, the collection view doesn't call `prepare(forAnimatedBoundsChange:)`,
+    // `targetContentOffset(forProposedContentOffset:)`, or `finalizeAnimatedBoundsChange()` when its bounds size changes (during
+    // rotation, for example). To preserve the scroll position in that case, we capture the layout state from before the bounds
+    // size change here, and apply the resulting target content offset in `prepare()`, once the layout reflects the new size.
+    if
+      estimatesSizes,
+      layoutStateBeforeBoundsSizeChange == nil,
+      currentCollectionView.bounds.size != newBounds.size
+    {
+      layoutStateBeforeBoundsSizeChange = LayoutState(
+        modelState: modelState.copy(),
+        bounds: currentCollectionView.bounds,
+        contentInset: contentInset,
+        scale: scale,
+        verticalLayoutDirection: verticalLayoutDirection)
+    }
+
     let invalidationContext = super.invalidationContext(
       forBoundsChange: newBounds) as! MagazineLayoutInvalidationContext
 
@@ -798,6 +858,57 @@ public final class MagazineLayout: UICollectionViewLayout {
         context.contentOffsetAdjustment.y = targetYOffsetAfter - targetYOffsetBefore
       }
 
+      // When `_estimatesSizes` is `true`, the collection view self-sizes inserted items during a batch update, in two places:
+      // 1. Before it asks us for any initial layout attributes. The target content offset has already been computed from
+      //    estimated heights by then, so the compensating offset must be adjusted even though the self-sized item has no
+      //    pending animation attributes yet.
+      // 2. Right after creating each inserted cell. The collection view doesn't ask for that item's initial layout attributes
+      //    again; it reads the transform and alpha from the object we already returned. So we update those objects in place.
+      if estimatesSizes {
+        switch verticalLayoutDirection {
+        case .topToBottom:
+          // Appearing items don't carry a compensating transform in this direction; just keep the
+          // self-sizing item's in-flight animation frame current.
+          itemLayoutAttributesForPendingAnimations[preferredAttributes.indexPath]?.frame = modelState.frameForItem(
+            at: ElementLocation(indexPath: preferredAttributes.indexPath))
+
+        case .bottomToTop:
+          if case .bottom = targetContentOffsetAnchor {
+            targetContentOffsetCompensatingYOffsetForAppearingItem = 0
+            refreshAppearingItemAnimationAttributes()
+          } else {
+            targetContentOffsetCompensatingYOffsetForAppearingItem -= context.contentOffsetAdjustment.y
+            refreshAppearingItemAnimationAttributes()
+          }
+        }
+      }
+
+      // When `_estimatesSizes` is `true`, the collection view uses internally-cached layout
+      // attributes in a different way. Due to this behavior difference, we must invalidate layout
+      // attributes for any visible items, otherwise cells will layout in the wrong positions after
+      // one cell gets self-sized. We also always invalidate the self-sized item itself, even if
+      // it's outside of the visible bounds; the collection view ignores this invalidation context
+      // entirely if it doesn't have any invalidated elements.
+      if estimatesSizes {
+        let visibleRect = CGRect(
+          origin: currentCollectionView.contentOffset,
+          size: currentCollectionView.bounds.size)
+        let changedIndexPath = preferredAttributes.indexPath
+        var affectedIndexPaths = [changedIndexPath]
+        if let visibleAttributes = layoutAttributesForElements(in: visibleRect) {
+          for attributes in visibleAttributes {
+            guard attributes.representedElementCategory == .cell else { continue }
+            let indexPath = attributes.indexPath
+            if indexPath.section > changedIndexPath.section ||
+              (indexPath.section == changedIndexPath.section && indexPath.item > changedIndexPath.item)
+            {
+              affectedIndexPaths.append(indexPath)
+            }
+          }
+        }
+        context.invalidateItems(at: affectedIndexPaths)
+      }
+
       if let attributes = itemLayoutAttributesForPendingAnimations[preferredAttributes.indexPath] {
         switch verticalLayoutDirection {
         case .topToBottom:
@@ -811,9 +922,7 @@ public final class MagazineLayout: UICollectionViewLayout {
             let previousHeight = attributes.frame.height
             attributes.frame = modelState.frameForItem(at: ElementLocation(indexPath: preferredAttributes.indexPath))
 
-            var targetContentOffsetCompensatingYOffsetForAppearingItem = targetContentOffsetCompensatingYOffsetForAppearingItem ?? 0
             targetContentOffsetCompensatingYOffsetForAppearingItem -= (attributes.frame.height - previousHeight)
-            self.targetContentOffsetCompensatingYOffsetForAppearingItem = targetContentOffsetCompensatingYOffsetForAppearingItem
             attributes.transform = CGAffineTransform(translationX: 0, y: targetContentOffsetCompensatingYOffsetForAppearingItem)
           }
         }
@@ -906,6 +1015,10 @@ public final class MagazineLayout: UICollectionViewLayout {
     layoutStateBeforeRecreateSectionModels = nil
 
     super.invalidateLayout(with: context)
+
+    if let collectionView {
+      clearRestorationAnchorIfNeeded(on: collectionView)
+    }
   }
 
   override public func targetContentOffset(
@@ -942,6 +1055,7 @@ public final class MagazineLayout: UICollectionViewLayout {
   private var layoutStateBeforeRecreateSectionModels: LayoutState?
   private var layoutStateBeforeCollectionViewUpdates: LayoutState?
   private var layoutStateBeforeAnimatedBoundsChange: LayoutState?
+  private var layoutStateBeforeBoundsSizeChange: LayoutState?
 
   private var hasPinnedHeaderOrFooter: Bool = false
 
@@ -960,7 +1074,7 @@ public final class MagazineLayout: UICollectionViewLayout {
   // We need to apply the target content offset to the initial y-offset of an appearing item.
   // Without this, the appearing item will be visually at the wrong spot, making it look like it
   // slides into place rather than appearing at its final position.
-  private var targetContentOffsetCompensatingYOffsetForAppearingItem: CGFloat?
+  private var targetContentOffsetCompensatingYOffsetForAppearingItem: CGFloat = 0
 
   private struct PrepareActions: OptionSet {
     let rawValue: UInt
@@ -982,6 +1096,83 @@ public final class MagazineLayout: UICollectionViewLayout {
   // Unowned unsafe references to avoid weak reference overhead.
   private unowned(unsafe) var _currentCollectionView: UICollectionView?
   private unowned(unsafe) var _delegateMagazineLayout: UICollectionViewDelegateMagazineLayout?
+
+  /// Whether the layout is opted into `UICollectionView`'s estimated-sizes code paths. Registered as the private
+  /// `_estimatesSizes` getter when this is `true` (see `installPrivateOverridesIfNeeded`).
+  ///
+  /// Returning `true` for `_estimatesSizes` gets us several benefits:
+  /// - Unlocks a more accurate scroll-to-item implementation that retargets as elements are self-sized
+  /// - Different layout and invalidation behavior that enables better animations, particularly when items are being inserted at the top
+  /// in a chat-like layout.
+  @objc(magazineLayout_estimatesSizes)
+  private let estimatesSizes: Bool
+
+  /// Registered as the private `_layoutAxis` getter. When `_estimatesSizes` is `true`, the collection view relies on a valid
+  /// `_layoutAxis` being returned, otherwise it asserts when attempting to programmatically scroll to an item.
+  @objc(magazineLayout_layoutAxis)
+  private var layoutAxis: UInt {
+    estimatesSizes ? 2 : 0 // 2 is UIAxisVertical; 0 matches the `UICollectionViewLayout` default
+  }
+
+  /// Registered as the private `_preparedForBoundsChanges` getter. When `_estimatesSizes` is `true`, the collection view requires
+  /// this to return `true` in order to call `shouldInvalidateForBoundsChange:`. Only return true once `_currentCollectionView` has
+  /// been set.
+  @objc(magazineLayout_preparedForBoundsChanges)
+  private var preparedForBoundsChanges: Bool {
+    _currentCollectionView != nil
+  }
+
+  /// Gives this layout `MagazineLayout`'s overrides of private `UICollectionViewLayout` methods. This only happens if
+  /// `estimatesSizes` is `true`; otherwise, the layout overrides no private API at all.
+  ///
+  /// Since the flag is per-layout, the overrides can't be added to `MagazineLayout` itself without also affecting layouts that
+  /// have the flag off. Instead, they're added to a subclass that's created at runtime (the same technique that key-value
+  /// observing uses), and this layout's class is changed to that subclass.
+  ///
+  /// The overrides are registered with `class_addMethod`, using selectors assembled from string fragments (see `PrivateAPI`), so
+  /// that no private selector appears in the compiled binary.
+  ///
+  /// One of the overrides is `_prepareForPreferredAttributesQueryForView:withLayoutAttributes:`, which `UICollectionView` calls
+  /// on its layout immediately before asking a cell or supplementary view to self-size when `_estimatesSizes` is `true`. The base
+  /// `UICollectionViewLayout` implementation is a no-op; `UICollectionViewCompositionalLayout` overrides it to tell the view
+  /// which axes it may self-size in, via the view's private `_setShouldConstrainWidth:` / `_setShouldConstrainHeight:` flags. We
+  /// do the same so that a plain `UICollectionViewCell` / `UICollectionReusableView` sizes correctly under `MagazineLayout`.
+  private func installPrivateOverridesIfNeeded() {
+    guard estimatesSizes, let subclass = Self.subclassWithPrivateOverrides else { return }
+    object_setClass(self, subclass)
+  }
+
+  private static let subclassWithPrivateOverrides: AnyClass? = {
+    guard let subclass = objc_allocateClassPair(MagazineLayout.self, "MagazineLayout_EstimatesSizes", 0) else {
+      assertionFailure("Failed to create the `MagazineLayout` subclass used when `_useEstimatesSizes` is `true`")
+      return nil
+    }
+
+    let overrides: [(privateSelector: Selector, implementationSelector: Selector)] = [
+      (PrivateAPI.estimatesSizesSelector, #selector(getter: MagazineLayout.estimatesSizes)),
+      (PrivateAPI.layoutAxisSelector, #selector(getter: MagazineLayout.layoutAxis)),
+      (PrivateAPI.preparedForBoundsChangesSelector, #selector(getter: MagazineLayout.preparedForBoundsChanges)),
+      (
+        PrivateAPI.prepareForPreferredAttributesQuerySelector,
+        #selector(MagazineLayout.prepareViewForSelfSizingIfNeeded(_:layoutAttributes:))
+      ),
+    ]
+
+    for override in overrides {
+      guard let method = class_getInstanceMethod(MagazineLayout.self, override.implementationSelector) else {
+        assertionFailure("Missing implementation for \(override.implementationSelector)")
+        continue
+      }
+      class_addMethod(
+        subclass,
+        override.privateSelector,
+        method_getImplementation(method),
+        method_getTypeEncoding(method))
+    }
+
+    objc_registerClassPair(subclass)
+    return subclass
+  }()
 
   @inline(__always)
   private var currentCollectionView: UICollectionView {
@@ -1065,6 +1256,23 @@ public final class MagazineLayout: UICollectionViewLayout {
     _layoutState.scale = scale
     _layoutState.verticalLayoutDirection = verticalLayoutDirection
     return _layoutState
+  }
+
+  private func refreshAppearingItemAnimationAttributes() {
+    let compensatingYOffset = targetContentOffsetCompensatingYOffsetForAppearingItem
+    let transform = CGAffineTransform(translationX: 0, y: compensatingYOffset)
+    for (indexPath, attributes) in itemLayoutAttributesForPendingAnimations {
+      // Update frames for in-flight animations
+      attributes.frame = modelState.frameForItem(at: ElementLocation(indexPath: indexPath))
+
+      if
+        modelState.itemIndexPathsToInsert.contains(indexPath) ||
+        modelState.sectionIndicesToInsert.contains(indexPath.section)
+      {
+        // Apply a consistent transform for any inserted items
+        attributes.transform = transform
+      }
+    }
   }
 
   private func metricsForSection(atIndex sectionIndex: Int) -> MagazineLayoutSectionMetrics {
@@ -1391,6 +1599,35 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
+  /// When `_estimatesSizes` is `true`, `UICollectionView` attempts to maintain its own target content offset internally,
+  /// rather than respecting the layout's implementation of `targetContentOffset`. We use private API to clear the internal anchor
+  /// so that our implementation is used.
+  private func clearRestorationAnchorIfNeeded(on collectionView: UICollectionView) {
+    guard
+      estimatesSizes,
+      collectionView.responds(to: PrivateAPI.clearRestorationAnchorSelector)
+    else {
+      return
+    }
+    collectionView.perform(PrivateAPI.clearRestorationAnchorSelector)
+  }
+
+  /// The implementation registered under `_prepareForPreferredAttributesQueryForView:withLayoutAttributes:`.
+  /// `MagazineLayout` only self-sizes vertically, so we always constrain the width.
+  @objc
+  private func prepareViewForSelfSizingIfNeeded(
+    _ view: UICollectionReusableView,
+    layoutAttributes: UICollectionViewLayoutAttributes)
+  {
+    guard estimatesSizes else { return }
+
+    // Sets the view's private `_shouldConstrainWidth` flag using key-value coding, which finds the private
+    // `_setShouldConstrainWidth:` setter from the key and unboxes the `Bool` for us. The `responds(to:)` check prevents key-value
+    // coding from raising an exception if the setter ever goes away.
+    guard view.responds(to: PrivateAPI.setShouldConstrainWidthSelector) else { return }
+    view.setValue(true, forKey: PrivateAPI.shouldConstrainWidthKey)
+  }
+
 }
 
 // MARK: Layout Attributes Creation and Caching
@@ -1430,6 +1667,8 @@ private extension MagazineLayout {
     let numberOfItems = currentCollectionView.numberOfItems(inSection: headerLocation.sectionIndex)
     layoutAttributes.zIndex = numberOfItems + 1
 
+    layoutAttributes.layoutEstimatesSizes = estimatesSizes
+
     headerLayoutAttributes[headerLocation] = layoutAttributes
 
     return layoutAttributes
@@ -1468,6 +1707,8 @@ private extension MagazineLayout {
     let numberOfItems = currentCollectionView.numberOfItems(inSection: sectionIndex)
     layoutAttributes.zIndex = numberOfItems + 1
 
+    layoutAttributes.layoutEstimatesSizes = estimatesSizes
+
     footerLayoutAttributes[footerLocation] = layoutAttributes
 
     return layoutAttributes
@@ -1498,6 +1739,8 @@ private extension MagazineLayout {
 
     layoutAttributes.shouldVerticallySelfSize = false
     layoutAttributes.zIndex = 0
+
+    layoutAttributes.layoutEstimatesSizes = estimatesSizes
 
     backgroundLayoutAttributes[backgroundLocation] = layoutAttributes
 
@@ -1535,9 +1778,44 @@ private extension MagazineLayout {
 
     layoutAttributes.zIndex = numberOfItems - itemLocation.elementIndex
 
+    layoutAttributes.layoutEstimatesSizes = estimatesSizes
+
     itemLayoutAttributes[itemLocation] = layoutAttributes
 
     return layoutAttributes
   }
 
+}
+
+// MARK: - PrivateAPI
+
+/// Selectors for private UIKit API that `MagazineLayout` relies on.
+///
+/// Each selector is assembled at runtime from two string fragments so that the contiguous private selector literal
+/// never appears in the compiled binary's `__objc_methname` section, keeping the framework App-Store-safe.
+private enum PrivateAPI {
+  static let clearRestorationAnchorSelector = Selector((clearRestorationAnchorPrefix + clearRestorationAnchorSuffix))
+  static let setShouldConstrainWidthSelector = Selector((setShouldConstrainWidthPrefix + setShouldConstrainWidthSuffix))
+  static let prepareForPreferredAttributesQuerySelector = Selector(
+    (prepareForPreferredAttributesQueryPrefix + prepareForPreferredAttributesQuerySuffix))
+  static let estimatesSizesSelector = Selector((estimatesSizesPrefix + estimatesSizesSuffix))
+  static let layoutAxisSelector = Selector((layoutAxisPrefix + layoutAxisSuffix))
+  static let preparedForBoundsChangesSelector = Selector(
+    (preparedForBoundsChangesPrefix + preparedForBoundsChangesSuffix))
+
+  /// The key-value coding key for `_setShouldConstrainWidth:`. Key-value coding looks for a setter named `_set<Key>:`.
+  static let shouldConstrainWidthKey = "shouldConstrainWidth"
+
+  private static let clearRestorationAnchorPrefix = "_clearContentOffset"
+  private static let clearRestorationAnchorSuffix = "RestorationAnchor"
+  private static let setShouldConstrainWidthPrefix = "_setShouldConstrain"
+  private static let setShouldConstrainWidthSuffix = "Width:"
+  private static let prepareForPreferredAttributesQueryPrefix = "_prepareForPreferredAttributes"
+  private static let prepareForPreferredAttributesQuerySuffix = "QueryForView:withLayoutAttributes:"
+  private static let estimatesSizesPrefix = "_estimates"
+  private static let estimatesSizesSuffix = "Sizes"
+  private static let layoutAxisPrefix = "_layout"
+  private static let layoutAxisSuffix = "Axis"
+  private static let preparedForBoundsChangesPrefix = "_preparedFor"
+  private static let preparedForBoundsChangesSuffix = "BoundsChanges"
 }

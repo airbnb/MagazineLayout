@@ -44,15 +44,22 @@ open class MagazineLayoutCollectionViewCell: UICollectionViewCell {
     _ layoutAttributes: UICollectionViewLayoutAttributes)
     -> UICollectionViewLayoutAttributes
   {
+    let signpostID = OSSignpostID(log: signpostLog)
+    os_signpost(.begin, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
+    defer {
+      os_signpost(.end, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
+    }
+
     guard let attributes = layoutAttributes as? MagazineLayoutCollectionViewLayoutAttributes else {
       assertionFailure("`layoutAttributes` must be an instance of `MagazineLayoutCollectionViewLayoutAttributes`")
       return super.preferredLayoutAttributesFitting(layoutAttributes)
     }
 
-    let signpostID = OSSignpostID(log: signpostLog)
-    os_signpost(.begin, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
-    defer {
-      os_signpost(.end, log: signpostLog, name: SignpostName.preferredLayoutAttributesFittingCell, signpostID: signpostID)
+    // When `MagazineLayout` opts into the collection view's estimated-sizes code paths, the layout
+    // tells the view which axes to constrain before this method is called, so the default
+    // implementation sizes the view correctly.
+    guard !attributes.layoutEstimatesSizes else {
+      return super.preferredLayoutAttributesFitting(layoutAttributes)
     }
 
     // In some cases, `contentView`'s required width and height constraints
