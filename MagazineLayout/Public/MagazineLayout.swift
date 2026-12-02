@@ -1246,10 +1246,10 @@ public final class MagazineLayout: UICollectionViewLayout {
   private var cachedHorizontalContentInset: CGFloat?
   private var previousContentInset: UIEdgeInsets?
 
-  // Unowned unsafe reference to avoid weak reference overhead. The collection view owns this layout, so it outlives it.
+  /// Unowned unsafe reference to avoid weak reference overhead. The collection view owns this layout, so it outlives it.
   private unowned(unsafe) var _currentCollectionView: UICollectionView?
 
-  // Weak, because the delegate can be replaced and deallocated without `prepare()` running again to refresh this.
+  /// Weak, because the delegate can be replaced and deallocated without `prepare()` running again to refresh this.
   private weak var _delegateMagazineLayout: UICollectionViewDelegateMagazineLayout?
 
   /// Whether the layout is opted into `UICollectionView`'s estimated-sizes code paths. Registered as the private
