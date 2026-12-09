@@ -690,7 +690,10 @@ public final class MagazineLayout: UICollectionViewLayout {
         )
       }
 
-      supplementaryViewLayoutAttributesForPendingAnimations[elementIndexPath] = attributes
+      supplementaryViewLayoutAttributesForPendingAnimations[
+        SupplementaryViewKey(elementKind: elementKind, indexPath: elementIndexPath)
+      ] = attributes
+
       return attributes
     } else if
       let movedSectionID = modelState.idForSectionModel(
@@ -756,7 +759,10 @@ public final class MagazineLayout: UICollectionViewLayout {
         at: finalIndexPath
       )?.copy() as? UICollectionViewLayoutAttributes
 
-      supplementaryViewLayoutAttributesForPendingAnimations[finalIndexPath] = attributes
+      supplementaryViewLayoutAttributesForPendingAnimations[
+        SupplementaryViewKey(elementKind: elementKind, indexPath: finalIndexPath)
+      ] = attributes
+
       return attributes
     } else {
       return super.finalLayoutAttributesForDisappearingSupplementaryElement(
@@ -764,6 +770,27 @@ public final class MagazineLayout: UICollectionViewLayout {
         at: elementIndexPath
       )
     }
+  }
+
+  override public func indexPathsToInsertForSupplementaryView(ofKind elementKind: String) -> [IndexPath] {
+    let indexPaths = super.indexPathsToInsertForSupplementaryView(ofKind: elementKind)
+    guard estimatesSizes else { return indexPaths }
+
+    let dynamicHeightIndexPaths: [IndexPath] = modelState.sectionIndicesToInsert.compactMap { sectionIndex in
+      let isDynamic: Bool
+      switch elementKind {
+      case MagazineLayout.SupplementaryViewKind.sectionHeader:
+        isDynamic = modelState.headerModelHeightMode(atSectionIndex: sectionIndex) == .dynamic
+      case MagazineLayout.SupplementaryViewKind.sectionFooter:
+        isDynamic = modelState.footerModelHeightMode(atSectionIndex: sectionIndex) == .dynamic
+      default:
+        isDynamic = false
+      }
+
+      return isDynamic ? IndexPath(item: 0, section: sectionIndex) : nil
+    }
+
+    return Array(Set(indexPaths).union(dynamicHeightIndexPaths)).sorted()
   }
 
   override public func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
@@ -1037,8 +1064,11 @@ public final class MagazineLayout: UICollectionViewLayout {
       }
 
     case .supplementaryView:
-      let layoutAttributesForPendingAnimation =
-        supplementaryViewLayoutAttributesForPendingAnimations[preferredAttributes.indexPath]
+      let layoutAttributesForPendingAnimation = preferredAttributes.representedElementKind.flatMap {
+        supplementaryViewLayoutAttributesForPendingAnimations[
+          SupplementaryViewKey(elementKind: $0, indexPath: preferredAttributes.indexPath)
+        ]
+      }
 
       switch preferredAttributes.representedElementKind {
       case MagazineLayout.SupplementaryViewKind.sectionHeader?:
@@ -1157,6 +1187,11 @@ public final class MagazineLayout: UICollectionViewLayout {
 
   // MARK: Private
 
+  private struct SupplementaryViewKey: Hashable {
+    let elementKind: String
+    let indexPath: IndexPath
+  }
+
   private struct PrepareActions: OptionSet {
     static let recreateSectionModels = PrepareActions(rawValue: 1 << 0)
     static let updateLayoutMetrics = PrepareActions(rawValue: 1 << 1)
@@ -1173,6 +1208,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     let overrides: [(privateSelector: Selector, implementationSelector: Selector)] = [
       (PrivateAPI.estimatesSizesSelector, #selector(getter: MagazineLayout.estimatesSizes)),
       (PrivateAPI.layoutAxisSelector, #selector(getter: MagazineLayout.layoutAxis)),
+      (PrivateAPI.estimatesSupplementaryItemsSelector, #selector(getter: MagazineLayout.estimatesSupplementaryItems)),
       (PrivateAPI.preparedForBoundsChangesSelector, #selector(getter: MagazineLayout.preparedForBoundsChanges)),
       (
         PrivateAPI.prepareForPreferredAttributesQuerySelector,
@@ -1228,7 +1264,7 @@ public final class MagazineLayout: UICollectionViewLayout {
   // animations up-to-date as items are self-sized. If we don't keep these copies up-to-date, then
   // animations will start from the estimated height.
   private var itemLayoutAttributesForPendingAnimations = [IndexPath: UICollectionViewLayoutAttributes]()
-  private var supplementaryViewLayoutAttributesForPendingAnimations = [IndexPath: UICollectionViewLayoutAttributes]()
+  private var supplementaryViewLayoutAttributesForPendingAnimations = [SupplementaryViewKey: UICollectionViewLayoutAttributes]()
 
   /// We need to apply the target content offset to the initial y-offset of an appearing item.
   /// Without this, the appearing item will be visually at the wrong spot, making it look like it
@@ -1266,6 +1302,14 @@ public final class MagazineLayout: UICollectionViewLayout {
   @objc(magazineLayout_layoutAxis)
   private var layoutAxis: UInt {
     estimatesSizes ? 2 : 0 // 2 is UIAxisVertical; 0 matches the `UICollectionViewLayout` default
+  }
+
+  /// Registered as the private `_estimatesSupplementaryItems` getter. When `_estimatesSizes` is `true`, the collection view only
+  /// self-sizes inserted supplementary views before creating their insert animations if this returns `true` (see
+  /// `indexPathsToInsertForSupplementaryView(ofKind:)`).
+  @objc(magazineLayout_estimatesSupplementaryItems)
+  private var estimatesSupplementaryItems: Bool {
+    estimatesSizes
   }
 
   /// Registered as the private `_preparedForBoundsChanges` getter. When `_estimatesSizes` is `true`, the collection view requires
@@ -1956,6 +2000,10 @@ private enum PrivateAPI {
   static let estimatesSizesSelector = Selector((estimatesSizesPrefix + estimatesSizesSuffix))
   static let layoutAxisSelector = Selector((layoutAxisPrefix + layoutAxisSuffix))
 
+  static let estimatesSupplementaryItemsSelector = Selector(
+    (estimatesSupplementaryItemsPrefix + estimatesSupplementaryItemsSuffix)
+  )
+
   static let preparedForBoundsChangesSelector = Selector(
     (preparedForBoundsChangesPrefix + preparedForBoundsChangesSuffix)
   )
@@ -1975,6 +2023,8 @@ private enum PrivateAPI {
   private static let estimatesSizesSuffix = "Sizes"
   private static let layoutAxisPrefix = "_layout"
   private static let layoutAxisSuffix = "Axis"
+  private static let estimatesSupplementaryItemsPrefix = "_estimatesSupplementary"
+  private static let estimatesSupplementaryItemsSuffix = "Items"
   private static let preparedForBoundsChangesPrefix = "_preparedFor"
   private static let preparedForBoundsChangesSuffix = "BoundsChanges"
 
