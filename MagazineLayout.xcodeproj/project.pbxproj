@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		60432D952E05DB41001728F0 /* ContentInsetAdjustingContentOffsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60432D942E05DB41001728F0 /* ContentInsetAdjustingContentOffsetTests.swift */; };
+		A1B2C3D42F00000200000001 /* MagazineLayoutSubclassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F00000100000001 /* MagazineLayoutSubclassTests.swift */; };
 		9332FB0822969B5600483D99 /* RowOffsetTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9332FB0622969AB200483D99 /* RowOffsetTrackerTests.swift */; };
 		93424B012256878B003D00C0 /* MagazineLayoutFooterVisibilityMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93424B002256878B003D00C0 /* MagazineLayoutFooterVisibilityMode.swift */; };
 		93443FD22EB582AE00D60F56 /* LayoutState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93443FD12EB582AE00D60F56 /* LayoutState.swift */; };
@@ -64,6 +65,7 @@
 
 /* Begin PBXFileReference section */
 		60432D942E05DB41001728F0 /* ContentInsetAdjustingContentOffsetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentInsetAdjustingContentOffsetTests.swift; sourceTree = "<group>"; };
+		A1B2C3D42F00000100000001 /* MagazineLayoutSubclassTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagazineLayoutSubclassTests.swift; sourceTree = "<group>"; };
 		9332FB0622969AB200483D99 /* RowOffsetTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowOffsetTrackerTests.swift; sourceTree = "<group>"; };
 		93424B002256878B003D00C0 /* MagazineLayoutFooterVisibilityMode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MagazineLayoutFooterVisibilityMode.swift; sourceTree = "<group>"; };
 		93443FD12EB582AE00D60F56 /* LayoutState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutState.swift; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 				93A1C00E21ACED0100DED67D /* TestingSupport.swift */,
 				93540AB1282E26340008BD6F /* ScreenPixelAlignmentTests.swift */,
 				60432D942E05DB41001728F0 /* ContentInsetAdjustingContentOffsetTests.swift */,
+				A1B2C3D42F00000100000001 /* MagazineLayoutSubclassTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -402,6 +405,7 @@
 				FDE08E162B2CC47800C9D24D /* LayoutStateTargetContentOffsetTests.swift in Sources */,
 				93A1C04B21ACED1100DED67D /* ModelStateInitiallSetUpTests.swift in Sources */,
 				60432D952E05DB41001728F0 /* ContentInsetAdjustingContentOffsetTests.swift in Sources */,
+				A1B2C3D42F00000200000001 /* MagazineLayoutSubclassTests.swift in Sources */,
 				9332FB0822969B5600483D99 /* RowOffsetTrackerTests.swift in Sources */,
 				93A1C04C21ACED1100DED67D /* ModelStateLayoutTests.swift in Sources */,
 				93A1C04921ACED1100DED67D /* ModelStateEmptySectionLayoutTests.swift in Sources */,

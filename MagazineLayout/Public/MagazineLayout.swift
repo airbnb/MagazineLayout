@@ -25,7 +25,7 @@ import UIKit
 ///
 /// Returning different `MagazineLayoutItemSizeMode`s from the delegate protocol implementation will
 /// change how many items are displayed in a row and how each item sizes vertically.
-public final class MagazineLayout: UICollectionViewLayout {
+open class MagazineLayout: UICollectionViewLayout {
 
   // MARK: Lifecycle
 
@@ -46,11 +46,41 @@ public final class MagazineLayout: UICollectionViewLayout {
     installPrivateOverridesIfNeeded()
   }
 
-  required init?(coder aDecoder: NSCoder) {
+  public required init?(coder aDecoder: NSCoder) {
     _flipsHorizontallyInOppositeLayoutDirection = true
     estimatesSizes = Self._useEstimatesSizes
     super.init(coder: aDecoder)
     installPrivateOverridesIfNeeded()
+  }
+
+  // MARK: Open
+
+  override open class var layoutAttributesClass: AnyClass {
+    MagazineLayoutCollectionViewLayoutAttributes.self
+  }
+
+  /// Creates layout attributes for an item at the given index path.
+  ///
+  /// Subclasses can override this method to return a custom `MagazineLayoutCollectionViewLayoutAttributes`
+  /// subclass.
+  open func makeLayoutAttributes(
+    forCellAtIndexPath indexPath: IndexPath
+  ) -> MagazineLayoutCollectionViewLayoutAttributes {
+    MagazineLayoutCollectionViewLayoutAttributes(forCellWith: indexPath)
+  }
+
+  /// Creates layout attributes for a supplementary view of the given kind and index path.
+  ///
+  /// Subclasses can override this method to return a custom `MagazineLayoutCollectionViewLayoutAttributes`
+  /// subclass.
+  open func makeLayoutAttributes(
+    forSupplementaryViewOfKind elementKind: String,
+    at indexPath: IndexPath
+  ) -> MagazineLayoutCollectionViewLayoutAttributes {
+    MagazineLayoutCollectionViewLayoutAttributes(
+      forSupplementaryViewOfKind: elementKind,
+      with: indexPath
+    )
   }
 
   // MARK: Public
@@ -60,11 +90,7 @@ public final class MagazineLayout: UICollectionViewLayout {
   /// existing layouts.
   public static var _useEstimatesSizes = false
 
-  override public class var layoutAttributesClass: AnyClass {
-    MagazineLayoutCollectionViewLayoutAttributes.self
-  }
-
-  override public class var invalidationContextClass: AnyClass {
+  override public final class var invalidationContextClass: AnyClass {
     MagazineLayoutInvalidationContext.self
   }
 
@@ -72,11 +98,11 @@ public final class MagazineLayout: UICollectionViewLayout {
   /// scroll-position-preservation when performing batch updates or when the collection view's bounds changes.
   public var verticalLayoutDirection = MagazineLayoutVerticalLayoutDirection.topToBottom
 
-  override public var flipsHorizontallyInOppositeLayoutDirection: Bool {
+  override public final var flipsHorizontallyInOppositeLayoutDirection: Bool {
     _flipsHorizontallyInOppositeLayoutDirection
   }
 
-  override public var collectionViewContentSize: CGSize {
+  override public final var collectionViewContentSize: CGSize {
     let signpostID = OSSignpostID(log: signpostLog)
     os_signpost(.begin, log: signpostLog, name: SignpostName.collectionViewContentSize, signpostID: signpostID)
 
@@ -88,7 +114,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return updatedLayoutState().contentSize
   }
 
-  override public func prepare() {
+  override public final func prepare() {
     let prepareSignpostID = OSSignpostID(log: signpostLog)
     os_signpost(.begin, log: signpostLog, name: SignpostName.prepare, signpostID: prepareSignpostID)
 
@@ -269,7 +295,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func prepare(forCollectionViewUpdates updateItems: [UICollectionViewUpdateItem]) {
+  override public final func prepare(forCollectionViewUpdates updateItems: [UICollectionViewUpdateItem]) {
     let prepareForCollectionViewUpdatesSignpostID = OSSignpostID(log: signpostLog)
     os_signpost(
       .begin,
@@ -393,7 +419,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     super.prepare(forCollectionViewUpdates: updateItems)
   }
 
-  override public func finalizeCollectionViewUpdates() {
+  override public final func finalizeCollectionViewUpdates() {
     modelState.clearInProgressBatchUpdateState()
 
     itemLayoutAttributesForPendingAnimations.removeAll()
@@ -420,7 +446,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     super.finalizeCollectionViewUpdates()
   }
 
-  override public func prepare(forAnimatedBoundsChange oldBounds: CGRect) {
+  override public final func prepare(forAnimatedBoundsChange oldBounds: CGRect) {
     super.prepare(forAnimatedBoundsChange: oldBounds)
 
     if currentCollectionView.bounds.size != oldBounds.size {
@@ -434,13 +460,13 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func finalizeAnimatedBoundsChange() {
+  override public final func finalizeAnimatedBoundsChange() {
     layoutStateBeforeAnimatedBoundsChange = nil
 
     super.finalizeAnimatedBoundsChange()
   }
 
-  override public func layoutAttributesForElements(
+  override public final func layoutAttributesForElements(
     in rect: CGRect
   ) -> [UICollectionViewLayoutAttributes]? {
     // This early return prevents an issue that causes overlapping / misplaced elements after an
@@ -527,7 +553,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return layoutAttributesInRect
   }
 
-  override public func layoutAttributesForItem(
+  override public final func layoutAttributesForItem(
     at indexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
     // See comment in `layoutAttributesForElementsInRect:` for more details.
@@ -555,7 +581,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return itemLayoutAttributes(for: itemLocation, frame: itemFrame)
   }
 
-  override public func layoutAttributesForSupplementaryView(
+  override public final func layoutAttributesForSupplementaryView(
     ofKind elementKind: String,
     at indexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
@@ -589,7 +615,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func initialLayoutAttributesForAppearingItem(
+  override public final func initialLayoutAttributesForAppearingItem(
     at itemIndexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
     let attributes = super.initialLayoutAttributesForAppearingItem(at: itemIndexPath)
@@ -628,7 +654,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return attributes
   }
 
-  override public func finalLayoutAttributesForDisappearingItem(
+  override public final func finalLayoutAttributesForDisappearingItem(
     at itemIndexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
     if
@@ -662,7 +688,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func initialLayoutAttributesForAppearingSupplementaryElement(
+  override public final func initialLayoutAttributesForAppearingSupplementaryElement(
     ofKind elementKind: String,
     at elementIndexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
@@ -716,7 +742,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func finalLayoutAttributesForDisappearingSupplementaryElement(
+  override public final func finalLayoutAttributesForDisappearingSupplementaryElement(
     ofKind elementKind: String,
     at elementIndexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
@@ -772,7 +798,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func indexPathsToInsertForSupplementaryView(ofKind elementKind: String) -> [IndexPath] {
+  override public final func indexPathsToInsertForSupplementaryView(ofKind elementKind: String) -> [IndexPath] {
     let indexPaths = super.indexPathsToInsertForSupplementaryView(ofKind: elementKind)
     guard estimatesSizes else { return indexPaths }
 
@@ -793,7 +819,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return Array(Set(indexPaths).union(dynamicHeightIndexPaths)).sorted()
   }
 
-  override public func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+  override public final func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
     let isSameWidth = currentCollectionView.bounds.size.width.isEqual(
       to: newBounds.size.width,
       screenScale: scale
@@ -818,7 +844,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return shouldInvalidateDueToSize || hasPinnedHeaderOrFooter
   }
 
-  override public func invalidationContext(
+  override public final func invalidationContext(
     forBoundsChange newBounds: CGRect
   ) -> UICollectionViewLayoutInvalidationContext {
     // When `_estimatesSizes` is `true`, the collection view doesn't call `prepare(forAnimatedBoundsChange:)`,
@@ -868,7 +894,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return invalidationContext
   }
 
-  override public func shouldInvalidateLayout(
+  override public final func shouldInvalidateLayout(
     forPreferredLayoutAttributes preferredAttributes: UICollectionViewLayoutAttributes,
     withOriginalAttributes originalAttributes: UICollectionViewLayoutAttributes
   ) -> Bool {
@@ -935,7 +961,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func invalidationContext(
+  override public final func invalidationContext(
     forPreferredLayoutAttributes preferredAttributes: UICollectionViewLayoutAttributes,
     withOriginalAttributes originalAttributes: UICollectionViewLayoutAttributes
   ) -> UICollectionViewLayoutInvalidationContext {
@@ -1105,7 +1131,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     return context
   }
 
-  override public func invalidateLayout(with context: UICollectionViewLayoutInvalidationContext) {
+  override public final func invalidateLayout(with context: UICollectionViewLayoutInvalidationContext) {
     guard let context = context as? MagazineLayoutInvalidationContext else {
       assertionFailure("`context` must be an instance of `MagazineLayoutInvalidationContext`")
       super.invalidateLayout(with: context)
@@ -1167,7 +1193,7 @@ public final class MagazineLayout: UICollectionViewLayout {
     }
   }
 
-  override public func targetContentOffset(
+  override public final func targetContentOffset(
     forProposedContentOffset proposedContentOffset: CGPoint
   ) -> CGPoint {
     let layoutStateBefore = layoutStateBeforeCollectionViewUpdates ?? layoutStateBeforeAnimatedBoundsChange
@@ -1629,7 +1655,7 @@ public final class MagazineLayout: UICollectionViewLayout {
   private func previousLayoutAttributesForItem(
     at indexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
-    let layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(forCellWith: indexPath)
+    let layoutAttributes = makeLayoutAttributes(forCellAtIndexPath: indexPath)
 
     guard let layoutStateBeforeCollectionViewUpdates else {
       // TODO(bryankeller): Look into whether this happens on iOS 10. It definitely does on iOS 9.
@@ -1666,9 +1692,9 @@ public final class MagazineLayout: UICollectionViewLayout {
     ofKind elementKind: String,
     at indexPath: IndexPath
   ) -> UICollectionViewLayoutAttributes? {
-    let layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(
+    let layoutAttributes = makeLayoutAttributes(
       forSupplementaryViewOfKind: elementKind,
-      with: indexPath
+      at: indexPath
     )
 
     guard let layoutStateBeforeCollectionViewUpdates else {
@@ -1837,9 +1863,9 @@ extension MagazineLayout {
     {
       layoutAttributes = cachedLayoutAttributes
     } else {
-      layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(
+      layoutAttributes = makeLayoutAttributes(
         forSupplementaryViewOfKind: MagazineLayout.SupplementaryViewKind.sectionHeader,
-        with: headerLocation.indexPath
+        at: headerLocation.indexPath
       )
     }
 
@@ -1878,9 +1904,9 @@ extension MagazineLayout {
     {
       layoutAttributes = cachedLayoutAttributes
     } else {
-      layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(
+      layoutAttributes = makeLayoutAttributes(
         forSupplementaryViewOfKind: MagazineLayout.SupplementaryViewKind.sectionFooter,
-        with: footerLocation.indexPath
+        at: footerLocation.indexPath
       )
     }
 
@@ -1921,9 +1947,9 @@ extension MagazineLayout {
     {
       layoutAttributes = cachedLayoutAttributes
     } else {
-      layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(
+      layoutAttributes = makeLayoutAttributes(
         forSupplementaryViewOfKind: MagazineLayout.SupplementaryViewKind.sectionBackground,
-        with: backgroundLocation.indexPath
+        at: backgroundLocation.indexPath
       )
     }
 
@@ -1954,9 +1980,7 @@ extension MagazineLayout {
     {
       layoutAttributes = cachedLayoutAttributes
     } else {
-      layoutAttributes = MagazineLayoutCollectionViewLayoutAttributes(
-        forCellWith: itemLocation.indexPath
-      )
+      layoutAttributes = makeLayoutAttributes(forCellAtIndexPath: itemLocation.indexPath)
     }
 
     layoutAttributes.frame = frame
