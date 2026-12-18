@@ -21,25 +21,27 @@ import UIKit
 /// vertical fitting priority to pass into
 /// `systemLayoutSizeFitting(_:withHorizontalFittingPriority:verticalFittingPriority)` via
 /// `preferredLayoutAttributesFitting(_:)`.
-public final class MagazineLayoutCollectionViewLayoutAttributes: UICollectionViewLayoutAttributes {
+open class MagazineLayoutCollectionViewLayoutAttributes: UICollectionViewLayoutAttributes {
 
-  // MARK: Public
+  // MARK: Open
 
-  /// `MagazineLayout` supports self-sizing and static-sizing in the vertical direction. The value
-  /// of this property will change the layout priority used for sizing.
-  public var shouldVerticallySelfSize = true
-
-  override public func copy(with zone: NSZone? = nil) -> Any {
+  override open func copy(with zone: NSZone? = nil) -> Any {
     let copy = super.copy(with: zone) as! MagazineLayoutCollectionViewLayoutAttributes
     copy.shouldVerticallySelfSize = shouldVerticallySelfSize
     copy.layoutEstimatesSizes = layoutEstimatesSizes
     return copy
   }
 
-  override public func isEqual(_ object: Any?) -> Bool {
+  override open func isEqual(_ object: Any?) -> Bool {
     super.isEqual(object) &&
       shouldVerticallySelfSize == (object as? MagazineLayoutCollectionViewLayoutAttributes)?.shouldVerticallySelfSize
   }
+
+  // MARK: Public
+
+  /// `MagazineLayout` supports self-sizing and static-sizing in the vertical direction. The value
+  /// of this property will change the layout priority used for sizing.
+  public var shouldVerticallySelfSize = true
 
   // MARK: Internal
 
