@@ -45,6 +45,7 @@ final class MagazineLayoutSubclassTests: XCTestCase {
       frame: CGRect(x: 0, y: 0, width: 320, height: 480),
       collectionViewLayout: layout
     )
+
     collectionView.dataSource = dataSource
     collectionView.delegate = delegate
     collectionView.reloadData()
@@ -55,29 +56,34 @@ final class MagazineLayoutSubclassTests: XCTestCase {
     let itemAttributes = layout.layoutAttributesForItem(
       at: IndexPath(item: 0, section: 0)
     ) as? CustomLayoutAttributes
+
     XCTAssertEqual(itemAttributes?.customTag, 1)
 
     let headerAttributes = layout.layoutAttributesForSupplementaryView(
       ofKind: MagazineLayout.SupplementaryViewKind.sectionHeader,
       at: IndexPath(item: 0, section: 0)
     ) as? CustomLayoutAttributes
+
     XCTAssertEqual(headerAttributes?.customTag, 2)
 
     let footerAttributes = layout.layoutAttributesForSupplementaryView(
       ofKind: MagazineLayout.SupplementaryViewKind.sectionFooter,
       at: IndexPath(item: 0, section: 0)
     ) as? CustomLayoutAttributes
+
     XCTAssertEqual(footerAttributes?.customTag, 3)
 
     let backgroundAttributes = layout.layoutAttributesForSupplementaryView(
       ofKind: MagazineLayout.SupplementaryViewKind.sectionBackground,
       at: IndexPath(item: 0, section: 0)
     ) as? CustomLayoutAttributes
+
     XCTAssertEqual(backgroundAttributes?.customTag, 4)
 
     let elementsAttributes = layout.layoutAttributesForElements(
       in: CGRect(x: 0, y: 0, width: 320, height: 480)
     )
+
     XCTAssertEqual(elementsAttributes?.count, 5)
     XCTAssertTrue(elementsAttributes?.allSatisfy { $0 is CustomLayoutAttributes } ?? false)
   }
