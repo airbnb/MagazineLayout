@@ -105,7 +105,7 @@ To delete an item, simple tap on the item in the collection view. The item will 
 ## Getting Started
 
 ### Requirements
-- Deployment target iOS 10.0+, tvOS 10.0+
+- Deployment target on `master`: iOS 12.0+, tvOS 12.0+ (`v1.7.0` declares iOS 10.0+ and tvOS 10.0+)
 - Swift 4+
 - Xcode 10+
 
